@@ -21,6 +21,7 @@ export type Database = {
           idem_key: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           diploma_id?: string | null
@@ -45,6 +46,7 @@ export type Database = {
           token_hash: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -71,21 +73,22 @@ export type Database = {
           key: string
           updated_at: string
           updated_by: string | null
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           id?: string
           key: string
           updated_at?: string
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Update: {
           id?: string
           key?: string
           updated_at?: string
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -98,11 +101,12 @@ export type Database = {
           diploma_html: string
           id: string
           institution_name: string | null
-          messages: Json
+          messages: NonNullable<Json>
           title: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           diploma_css?: string
@@ -111,7 +115,7 @@ export type Database = {
           diploma_html?: string
           id?: string
           institution_name?: string | null
-          messages?: Json
+          messages?: NonNullable<Json>
           title?: string
           updated_at?: string
           user_id: string
@@ -124,7 +128,7 @@ export type Database = {
           diploma_html?: string
           id?: string
           institution_name?: string | null
-          messages?: Json
+          messages?: NonNullable<Json>
           title?: string
           updated_at?: string
           user_id?: string
@@ -145,6 +149,7 @@ export type Database = {
           succeeded: boolean
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fell_back?: boolean
@@ -179,6 +184,7 @@ export type Database = {
           ip_hash: string
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           count?: number
           ip_hash: string
@@ -198,15 +204,16 @@ export type Database = {
           diploma_id: string
           issuer_domain: string | null
           issuer_id: string
-          seal: Json
+          seal: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           content_hash: string
           created_at?: string
           diploma_id: string
           issuer_domain?: string | null
           issuer_id: string
-          seal: Json
+          seal: NonNullable<Json>
         }
         Update: {
           content_hash?: string
@@ -214,7 +221,7 @@ export type Database = {
           diploma_id?: string
           issuer_domain?: string | null
           issuer_id?: string
-          seal?: Json
+          seal?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -224,6 +231,7 @@ export type Database = {
           name: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           name: string
@@ -245,6 +253,7 @@ export type Database = {
           user_id: string
           verified_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           domain: string
@@ -274,6 +283,7 @@ export type Database = {
           revoked_at: string | null
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -308,6 +318,7 @@ export type Database = {
           source: string | null
           visitor_hash: string
         }
+        ComputedFields: never
         Insert: {
           country?: string | null
           created_at?: string
@@ -341,6 +352,7 @@ export type Database = {
           name: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -377,6 +389,7 @@ export type Database = {
           updated_at: string
           verification_url: string
         }
+        ComputedFields: never
         Insert: {
           blockchain_id: string
           content_hash: string
@@ -418,6 +431,7 @@ export type Database = {
           day: string
           salt: string
         }
+        ComputedFields: never
         Insert: {
           day: string
           salt: string
@@ -435,6 +449,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
