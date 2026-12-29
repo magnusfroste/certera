@@ -59,6 +59,16 @@ running app (see "Verifying" below). Keep `npm run build`, `npm run lint` and
 
 Path alias: `@/` → `src/` (see `components.json` / `tsconfig`).
 
+## Model answers in the wrong shape
+
+Some OpenAI-compatible endpoints accept a JSON schema without enforcing it, so
+a model may answer with the right content under other field names
+(`header.orgName`, the title in the header). `_shared/dslNormalize.ts` moves
+such answers into the DSL's shape, and `generate-diploma` treats a design that
+still lacks `header.institutionName` or `body.title` as a failed attempt so the
+next provider tries (an incomplete design is used only when none does better).
+Custom providers also get the schema written into the system prompt.
+
 ## Page format (A4)
 
 `supabase/functions/_shared/diplomaFormat.ts` (re-exported by
