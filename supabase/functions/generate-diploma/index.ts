@@ -10,6 +10,7 @@ const corsHeaders = {
 
 import { renderDSL, esc, PALETTES, PALETTE_IDS, TYPOGRAPHY_IDS, type DiplomaDSL } from "../_shared/diplomaRenderer.ts";
 import { isDiplomaFormat, requestedFormat } from '../_shared/diplomaFormat.ts';
+import { missingEssentials, normalizeDsl } from '../_shared/dslNormalize.ts';
 import {
   CUSTOM_PROVIDERS_KEY, parseCustomProviders, secretNameFor, openAICompatibleChat, readChat,
   type CustomProvider,
@@ -383,6 +384,13 @@ async function callOpenRouter(systemPrompt: string, messages: AIMessage[], model
   return { text, usage: readUsage(data.usage) };
 }
 
+const DSL_SHAPE_INSTRUCTIONS = `OUTPUT FORMAT:
+Answer with ONE JSON object and nothing else: no prose, no code fence.
+Use exactly the property names of this JSON Schema, nested exactly as shown. Do not rename, move or invent properties.
+The issuing organisation goes in header.institutionName. The certificate's title (for example "Certificate of Completion") goes in body.title, not in the header.
+JSON Schema:
+${JSON.stringify(DSL_JSON_SCHEMA)}`;
+
 /** Any OpenAI-compatible endpoint registered in /admin (see _shared/customProviders.ts). */
 async function callCustom(
   provider: CustomProvider, systemPrompt: string, messages: AIMessage[], model: string, structured: boolean,
@@ -394,7 +402,9 @@ async function callCustom(
   const { data } = await openAICompatibleChat(
     provider,
     apiKey,
-    { model, max_tokens: 4000, messages: toOpenAIMessages(systemPrompt, messages) },
+    // Many OpenAI-compatible endpoints accept a JSON schema without enforcing
+    // it, so the model is also told the shape in words.
+    { model, max_tokens: 4000, messages: toOpenAIMessages(structured ? `${systemPrompt}\n\n${DSL_SHAPE_INSTRUCTIONS}` : systemPrompt, messages) },
     structured ? { schema: { name: 'diploma_dsl', schema: DSL_JSON_SCHEMA } } : {},
   );
   const { text, answeredModel } = readChat(data);
@@ -725,6 +735,7 @@ serve(async (req) => {
     };
 
     let lastErr: unknown;
+    let incomplete: { attempt: AIResponse; p: string; m: string } | undefined;
     let usedProvider = provider;
     let usedModel = model;
     for (const step of chain) {
@@ -740,6 +751,18 @@ serve(async (req) => {
         // a result: smaller models sometimes return prose or broken JSON, and
         // treating that as success would skip the fallback and fail the user.
         if (structured && !attempt.json) attempt.json = extractJson(attempt.text);
+        if (structured) {
+          // Right content under the wrong field names is put where it belongs.
+          // A design that still names no institution or title would print the
+          // renderer's placeholders, so the next provider gets to try; it is
+          // kept in case none of them does better.
+          attempt.json = normalizeDsl(attempt.json);
+          const missing = missingEssentials(attempt.json);
+          if (missing.length > 0) {
+            incomplete ??= { attempt, p: step.p, m: step.m };
+            throw new Error(`design is missing ${missing.join(' and ')}`);
+          }
+        }
         result = attempt;
         usedProvider = step.p;
         usedModel = step.m;
@@ -754,6 +777,14 @@ serve(async (req) => {
         // an unparseable answer are kept, so they show up as wasted.
         await recordUsage(step.p, step.m, attempt?.usage, false, fellBack, attempt?.answeredModel);
       }
+    }
+    if (!result! && incomplete) {
+      // Every provider failed or answered incompletely: an incomplete design
+      // the person can fix in the chat beats an error.
+      console.warn(`Using an incomplete design from ${incomplete.p}: no provider returned a complete one`);
+      result = incomplete.attempt;
+      usedProvider = incomplete.p;
+      usedModel = incomplete.m;
     }
     if (!result!) {
       await refundGuest();
@@ -777,7 +808,7 @@ serve(async (req) => {
       });
     }
 
-    let dsl: DiplomaDSL = result.json || extractJson(result.text);
+    let dsl: DiplomaDSL = normalizeDsl(result.json || extractJson(result.text));
 
     // Guardrails: content that doesn't fit the layout gets one repair round
     // with the model; readability problems are fixed deterministically.
@@ -791,7 +822,7 @@ serve(async (req) => {
           { role: 'user', content: `The design has problems that must be fixed:\n- ${issues.join('\n- ')}\nReturn the complete corrected design. Change as little as possible.` },
         ];
         const repaired = await callProvider(usedProvider, usedModel, repairMessages);
-        const repairedDsl: DiplomaDSL = repaired.json || extractJson(repaired.text);
+        const repairedDsl: DiplomaDSL = normalizeDsl(repaired.json || extractJson(repaired.text));
         const remaining = validateDsl(repairedDsl);
         if (remaining.length < issues.length) {
           dsl = repairedDsl;
